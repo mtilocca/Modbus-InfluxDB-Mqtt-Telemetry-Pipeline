@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  modbusmqtt:
+    build:
+      context: ./modbusmqtt
+    network_mode: "host"
+    restart: always
+    environment:
+      - MQTT_BROKER=192.168.1.100
+      - MODBUS_SERVER=192.168.1.5:502
+    volumes:
+      - ./modbusmqtt/config:/config  # If you use config files
+
+  rtuserver:
+    build:
+      context: ./rtuserver
+    network_mode: "host"
+    restart: always
+    devices:
+      - "/dev/ttyRS485_A:/dev/ttyRS485_A"
+    environment:
+      - MQTT_BROKER=192.168.1.100
+    volumes:
+      - ./rtuserver/config:/config  # If needed

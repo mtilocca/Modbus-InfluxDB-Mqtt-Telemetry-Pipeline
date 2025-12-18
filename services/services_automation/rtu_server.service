@@ -1,0 +1,18 @@
+[Unit]
+Description=Modbus RTU Server Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/go/src/rtuserver
+ExecStartPre=/bin/sleep 5
+ExecStart=/home/IoTCoG/repos/InsiteEdge/go/src/rtuserver/modbus_rtu_server
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

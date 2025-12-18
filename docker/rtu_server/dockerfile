@@ -1,0 +1,10 @@
+# rtuserver/Dockerfile
+FROM alpine:3.20
+LABEL org.opencontainers.image.description="DCFC production version - MQTT to Modbus RTU slave server for embedded Linux devices. Supports float32/int16 registers, write/read operations, and serial RS-485 communication with dynamic CSV-based configuration."
+
+RUN apk add --no-cache ca-certificates
+
+WORKDIR /app
+COPY modbus_rtu_server .
+
+ENTRYPOINT ["./modbus_rtu_server"]

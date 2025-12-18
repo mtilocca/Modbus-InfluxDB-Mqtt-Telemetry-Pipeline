@@ -1,0 +1,18 @@
+[Unit]
+Description=Delayed Telegraf Service
+After=network.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/bin/sleep 15
+ExecStart=/bin/bash /home/IoTCoG/repos/InsiteEdge/telegraf/services/scripts/telegraf_start.sh
+Restart=always
+User=root
+Group=root
+WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/telegraf/services/scripts
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+

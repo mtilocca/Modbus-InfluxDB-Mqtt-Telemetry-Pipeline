@@ -1,0 +1,11 @@
+# modbusmqtt/Dockerfile
+FROM alpine:3.20
+
+LABEL org.opencontainers.image.description=" DCFC production version - Modbus TCP to MQTT bridge for edge devices, with support for int16/float32 decoding, scaling, and segmented polling."
+
+RUN apk add --no-cache ca-certificates
+
+WORKDIR /app
+COPY modbusmqtt_arm64 .
+
+ENTRYPOINT ["./modbusmqtt_arm64"]

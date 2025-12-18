@@ -1,0 +1,15 @@
+[Unit]
+Description=Modbus MQTT Bridge Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/go/src/modbusmqtt
+ExecStartPre=/bin/sleep 5
+ExecStart=/home/IoTCoG/repos/InsiteEdge/go/src/modbusmqtt/modbusmqtt_arm64
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

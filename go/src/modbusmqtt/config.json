@@ -1,0 +1,36 @@
+{
+  "modbus": {
+    "host": "192.168.9.5:502",
+    "slaveId": 1,
+    "timeout": "5s"
+  },
+  "mqtt": {
+    "broker": "tcp://localhost:1883",
+    "clientId": "modbusmqtt_imx8"
+  },
+  "influxdb": [
+    {
+      "name": "local",
+      "url": "http://localhost:8086",
+      "token": "XrOa1P9SuWvj0mRx5VGj0DmMOaLq1P-g2p30wtW3JuR-DmAQiRTB2hGVcamo2aSEIiYxJYiRQnxwU8BsBYfaNg==",
+      "organization": "UON",
+      "bucket": "CoG",
+      "timeout": "5s"
+    },
+    {
+      "name": "azure",
+      "url": "https://eastus-1.azure.cloud2.influxdata.com",
+      "token": "K2UbcCI14neGyKqfBNKxJtkQV95SAlKBFCB5qdw9tmwFZmTqUmyfUDbZNooacmAIhHIa45tUD0600yWAc5Aqug==",
+      "organization": "UON",
+      "bucket": "CoG",
+      "timeout": "10s"
+    }
+  ],
+  "logging": {
+    "file": "modbusmqtt.log",
+    "debug": false
+  },
+  "polling": {
+    "interval": "1s"
+  }
+}

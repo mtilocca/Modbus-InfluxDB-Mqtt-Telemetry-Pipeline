@@ -1,0 +1,13 @@
+name,count,max_count
+battery_bms,1,6
+battery_rack,2,120
+auxiliary_group,1,2
+auxiliary,1,20
+hvac,1,120
+dc_solar_group,1,10
+dc_solar,2,120
+esc_group,1,2
+esc,2,120
+dcfc_group,1,4
+dcfc_connector,2,48
+dc_load,3,30

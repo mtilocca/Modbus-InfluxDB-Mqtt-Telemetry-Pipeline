@@ -1,0 +1,17 @@
+[Unit]
+Description= GPIO enable for RS485 
+After=network.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/bin/sleep 5
+ExecStart=/bin/bash /home/IoTCoG/repos/InsiteEdge/services/scripts/gpio_enable.sh
+Restart=always
+User=root
+Group=root
+WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/services/scripts
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
