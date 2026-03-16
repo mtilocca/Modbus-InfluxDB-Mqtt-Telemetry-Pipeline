@@ -1,4 +1,4 @@
-telegraf --config /home/mariopc/Desktop/repos/InsiteEdge/telegraf/telegraf.conf --test
+telegraf --config /opt/modbus-pipeline/telegraf/telegraf.conf --test
 
 
 

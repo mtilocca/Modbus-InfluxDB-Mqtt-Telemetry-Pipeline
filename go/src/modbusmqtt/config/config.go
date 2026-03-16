@@ -162,7 +162,7 @@ func GetDefaultConfig() *Config {
 				Name:         "local",
 				URL:          "http://localhost:8086",
 				Token:        "",
-				Organization: "UON",
+				Organization: "your-org",
 				Bucket:       "CoG",
 				Timeout:      "5s",
 			},

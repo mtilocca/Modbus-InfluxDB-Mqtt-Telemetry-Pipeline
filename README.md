@@ -138,14 +138,16 @@ Each component uses a minimal `alpine:3.20` base image with the Go binary copied
 Images are pushed to:
 
 
-These are now linked to the `Modbus-Mqtt-Influx-Telemtry Pipeline` repository and visible in the Packages section.
+Images are linked to this repository and visible in the Packages section of your container registry.
 
 ### Build and Push Example
 
+Replace `your-org` with your GitHub username or organization:
+
 ```bash
 docker build -f dockerfile \
-  -t ghcr.io/uonrd/Modbus-Mqtt-Influx-Telemtry Pipeline/modbusmqtt:v1.1 \
-  --label org.opencontainers.image.source="https://github.com/UONRD/Modbus-Mqtt-Influx-Telemtry Pipeline" \
+  -t ghcr.io/your-org/modbus-influxdb-mqtt-telemetry-pipeline/modbusmqtt:v1.1 \
+  --label org.opencontainers.image.source="https://github.com/your-org/modbus-influxdb-mqtt-telemetry-pipeline" \
   .
 
-docker push ghcr.io/uonrd/Modbus-Mqtt-Influx-Telemtry Pipeline/modbusmqtt:v1.1
+docker push ghcr.io/your-org/modbus-influxdb-mqtt-telemetry-pipeline/modbusmqtt:v1.1

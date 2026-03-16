@@ -5,11 +5,11 @@ Wants=network-online.target
 
 [Service]
 ExecStartPre=/bin/sleep 5
-ExecStart=/bin/bash /home/IoTCoG/repos/InsiteEdge/services/scripts/gpio_enable.sh
+ExecStart=/bin/bash /opt/modbus-pipeline/services/scripts/gpio_enable.sh
 Restart=always
 User=root
 Group=root
-WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/services/scripts
+WorkingDirectory=/opt/modbus-pipeline/services/scripts
 StandardOutput=journal
 StandardError=journal
 

@@ -1,3 +1,3 @@
 #!/bin/bash
 
-./home/IoTCoG/repos/InsiteEdge/go/src/modbus_rtu_server
+/opt/modbus-pipeline/bin/modbus_rtu_server

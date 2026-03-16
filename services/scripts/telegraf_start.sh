@@ -1,3 +1,3 @@
 #!/bin/bash
 
-telegraf --config /home/IoTCoG/repos/InsiteEdge/telegraf/telegraf.conf
+telegraf --config /opt/modbus-pipeline/telegraf/telegraf.conf

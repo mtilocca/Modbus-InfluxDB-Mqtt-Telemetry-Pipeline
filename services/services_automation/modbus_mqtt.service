@@ -5,9 +5,9 @@ After=network.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/go/src/modbusmqtt
+WorkingDirectory=/opt/modbus-pipeline/bin
 ExecStartPre=/bin/sleep 5
-ExecStart=/home/IoTCoG/repos/InsiteEdge/go/src/modbusmqtt/modbusmqtt_arm64
+ExecStart=/opt/modbus-pipeline/bin/modbusmqtt
 Restart=always
 RestartSec=10
 

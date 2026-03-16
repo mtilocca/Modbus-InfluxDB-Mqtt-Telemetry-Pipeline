@@ -13,16 +13,16 @@
       "name": "local",
       "url": "http://localhost:8086",
       "token": "XrOa1P9SuWvj0mRx5VGj0DmMOaLq1P-g2p30wtW3JuR-DmAQiRTB2hGVcamo2aSEIiYxJYiRQnxwU8BsBYfaNg==",
-      "organization": "UON",
-      "bucket": "CoG",
+      "organization": "your-org",
+      "bucket": "your-bucket",
       "timeout": "5s"
     },
     {
-      "name": "azure",
-      "url": "https://eastus-1.azure.cloud2.influxdata.com",
-      "token": "K2UbcCI14neGyKqfBNKxJtkQV95SAlKBFCB5qdw9tmwFZmTqUmyfUDbZNooacmAIhHIa45tUD0600yWAc5Aqug==",
-      "organization": "UON",
-      "bucket": "CoG",
+      "name": "cloud",
+      "url": "https://your-influxdb-cloud-url",
+      "token": "your-cloud-token",
+      "organization": "your-org",
+      "bucket": "your-bucket",
       "timeout": "10s"
     }
   ],

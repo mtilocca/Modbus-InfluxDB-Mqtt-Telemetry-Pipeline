@@ -5,11 +5,11 @@ Wants=network-online.target
 
 [Service]
 ExecStartPre=/bin/sleep 15
-ExecStart=/bin/bash /home/IoTCoG/repos/InsiteEdge/telegraf/services/scripts/telegraf_start.sh
+ExecStart=/bin/bash /opt/modbus-pipeline/services/scripts/telegraf_start.sh
 Restart=always
 User=root
 Group=root
-WorkingDirectory=/home/IoTCoG/repos/InsiteEdge/telegraf/services/scripts
+WorkingDirectory=/opt/modbus-pipeline/services/scripts
 StandardOutput=journal
 StandardError=journal
 
