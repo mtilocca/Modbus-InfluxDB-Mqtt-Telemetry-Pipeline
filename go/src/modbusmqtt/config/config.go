@@ -12,8 +12,16 @@ type Config struct {
 	Modbus   ModbusConfig     `json:"modbus"`
 	MQTT     MQTTConfig       `json:"mqtt"`
 	InfluxDB []InfluxDBConfig `json:"influxdb"`
+	Data     DataConfig       `json:"data"`
 	Logging  LoggingConfig    `json:"logging"`
 	Polling  PollingConfig    `json:"polling"`
+}
+
+// DataConfig holds paths to data files consumed by the pipeline.
+type DataConfig struct {
+	// Path is the directory containing register-definition CSV segments.
+	// Defaults to "../../data" when empty.
+	Path string `json:"path"`
 }
 
 type ModbusConfig struct {
@@ -170,6 +178,9 @@ func GetDefaultConfig() *Config {
 		Logging: LoggingConfig{
 			File:  "modbusmqtt.log",
 			Debug: false,
+		},
+		Data: DataConfig{
+			Path: "../../data",
 		},
 		Polling: PollingConfig{
 			Interval: "1s",

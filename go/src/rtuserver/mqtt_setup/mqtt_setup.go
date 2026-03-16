@@ -1,24 +1,29 @@
+// Package mqtt_setup subscribes to an MQTT topic and writes incoming values
+// into the shared RTUState, keeping the RTU server registers up to date.
 package mqtt_setup
 
 import (
 	"encoding/json"
 
-	"rtuserver/logger"
+	"modpipeline.local/pkg/logger"
+	"modpipeline.local/pkg/types"
+
 	"rtuserver/rtu_server"
-	"rtuserver/types"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
-func StartMqttClient(state *types.RTUState) {
+// StartMqttClient connects to the MQTT broker and subscribes to topic.
+// All three connection parameters are taken from config — nothing is hardcoded.
+func StartMqttClient(state *types.RTUState, broker, clientID, topic string) {
 	opts := mqtt.NewClientOptions().
-		AddBroker("tcp://localhost:1883").
-		SetClientID("modbus-rtu-server").
+		AddBroker(broker).
+		SetClientID(clientID).
 		SetAutoReconnect(true)
 
 	opts.OnConnect = func(c mqtt.Client) {
-		logger.DebugLogger.Println("✅ Connected to Mosquitto MQTT broker")
-		token := c.Subscribe("modbus/segment1", 0, func(client mqtt.Client, msg mqtt.Message) {
+		logger.DebugLogger.Printf("✅ Connected to MQTT broker at %s", broker)
+		token := c.Subscribe(topic, 0, func(_ mqtt.Client, msg mqtt.Message) {
 			logger.DebugLogger.Printf("📥 Received MQTT message on topic '%s'", msg.Topic())
 
 			var payload []types.MQTTValue
@@ -57,10 +62,10 @@ func StartMqttClient(state *types.RTUState) {
 		if token.Wait() && token.Error() != nil {
 			logger.ErrorLogger.Fatalf("❌ MQTT subscribe error: %v", token.Error())
 		}
-		logger.DebugLogger.Println("📡 Subscribed to topic: modbus/segment1")
+		logger.DebugLogger.Printf("📡 Subscribed to topic: %s", topic)
 	}
 
-	opts.OnConnectionLost = func(c mqtt.Client, err error) {
+	opts.OnConnectionLost = func(_ mqtt.Client, err error) {
 		logger.DebugLogger.Printf("⚠️ MQTT connection lost: %v", err)
 	}
 

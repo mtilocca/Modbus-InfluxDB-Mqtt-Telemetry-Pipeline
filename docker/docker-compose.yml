@@ -1,25 +1,25 @@
 version: '3.8'
 
+# Copy .env.example to .env and fill in your values before running.
+# docker compose --env-file .env up
+
 services:
   modbusmqtt:
     build:
       context: ./modbusmqtt
     network_mode: "host"
     restart: always
-    environment:
-      - MQTT_BROKER=192.168.1.100
-      - MODBUS_SERVER=192.168.1.5:502
+    env_file: .env
     volumes:
-      - ./modbusmqtt/config:/config  # If you use config files
+      - ./modbusmqtt/config:/app/config  # mount config.json at runtime
 
   rtuserver:
     build:
       context: ./rtuserver
     network_mode: "host"
     restart: always
+    env_file: .env
     devices:
       - "/dev/ttyRS485_A:/dev/ttyRS485_A"
-    environment:
-      - MQTT_BROKER=192.168.1.100
     volumes:
-      - ./rtuserver/config:/config  # If needed
+      - ./rtuserver/config:/app/config  # mount config.json at runtime

@@ -1,56 +1,40 @@
+// Package data loads register definitions from CSV into the shared RTUState.
 package data
 
 import (
-	"encoding/csv"
-	"os"
-	"rtuserver/logger"
-	"strconv"
-	"strings"
-
-	"rtuserver/types"
+	"modpipeline.local/pkg/csvloader"
+	"modpipeline.local/pkg/logger"
+	"modpipeline.local/pkg/types"
 )
 
+// LoadRegisterDefinition populates state from the CSV at csvPath.
+// It uses the shared csvloader and assigns sequential register addresses
+// based on row order, with float32 registers occupying two slots.
 func LoadRegisterDefinition(csvPath string, state *types.RTUState) error {
-	file, err := os.Open(csvPath)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	reader := csv.NewReader(file)
-	reader.TrimLeadingSpace = true
-	records, err := reader.ReadAll()
+	defs, err := csvloader.LoadRegisters(csvPath)
 	if err != nil {
 		return err
 	}
 
 	var offset int
-	for i, row := range records {
-		if i == 0 {
-			continue // Skip header
-		}
+	for _, def := range defs {
+		(*state.NameToAddressMap)[def.Name] = offset
+		(*state.AddressTypeMap)[offset] = def.Type
 
-		name := strings.TrimSpace(row[0])
-		typ := strings.TrimSpace(row[2])
-		scale, _ := strconv.ParseFloat(row[3], 64)
-
-		(*state.NameToAddressMap)[name] = offset
-		(*state.AddressTypeMap)[offset] = typ
-
-		if typ == "float32" {
+		if def.Type == "float32" {
 			*state.HoldingRegs = append(*state.HoldingRegs, 0, 0)
-			(*state.ScalingFactors)[offset] = scale
-			(*state.AddressTypeMap)[offset+1] = typ
+			(*state.ScalingFactors)[offset] = def.Scale
+			(*state.AddressTypeMap)[offset+1] = def.Type
 			offset += 2
 		} else {
 			*state.HoldingRegs = append(*state.HoldingRegs, 0)
-			if scale != 1.0 {
-				(*state.ScalingFactors)[offset] = scale
+			if def.Scale != 1.0 {
+				(*state.ScalingFactors)[offset] = def.Scale
 			}
 			offset++
 		}
 	}
 
-	logger.DebugLogger.Printf("📦 Loaded %d Modbus registers from CSV", offset)
+	logger.DebugLogger.Printf("📦 Loaded %d Modbus registers from %s", offset, csvPath)
 	return nil
 }

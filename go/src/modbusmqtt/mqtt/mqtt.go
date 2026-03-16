@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	logger "modbusmqtt/logger"
+	"modpipeline.local/pkg/logger"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )

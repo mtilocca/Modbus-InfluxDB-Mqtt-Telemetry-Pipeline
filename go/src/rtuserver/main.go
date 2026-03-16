@@ -1,29 +1,37 @@
 package main
 
 import (
+	"flag"
+	"log"
+
+	rtuconfig "rtuserver/config"
 	"rtuserver/data"
-	"rtuserver/logger"
 	"rtuserver/mqtt_setup"
 	"rtuserver/rtu_server"
-	"rtuserver/types"
+
+	"modpipeline.local/pkg/logger"
+	"modpipeline.local/pkg/types"
 )
 
 func main() {
-	// Initialize logger with file and debug flag
-	logger.InitLogger("rtu.log", false)
+	configFile := flag.String("config", "config.json", "Path to configuration file")
+	flag.Parse()
 
-	// Create shared RTU state
+	cfg, err := rtuconfig.LoadConfig(*configFile)
+	if err != nil {
+		log.Fatalf("❌ Failed to load configuration: %v", err)
+	}
+
+	logger.InitLogger(cfg.Logging.File, cfg.Logging.Debug)
+	logger.DebugLogger.Printf("🚀 Starting RTU Server with config from %s", *configFile)
+
 	state := types.NewRTUState(0)
 
-	// Load register definitions from CSV
-	err := data.LoadRegisterDefinition("data/segment1.csv", state)
-	if err != nil {
+	if err := data.LoadRegisterDefinition(cfg.Data.RegisterFile, state); err != nil {
 		logger.ErrorLogger.Fatalf("❌ Failed to load register definitions: %v", err)
 	}
 
-	// Start MQTT client (subscriber)
-	go mqtt_setup.StartMqttClient(state)
+	go mqtt_setup.StartMqttClient(state, cfg.MQTT.Broker, cfg.MQTT.ClientID, cfg.MQTT.Topic)
 
-	// Start Modbus RTU server
-	rtu_server.StartRTUServer(state)
+	rtu_server.StartRTUServer(state, cfg.Serial.Port, cfg.Serial.Baud, cfg.Serial.SlaveID)
 }

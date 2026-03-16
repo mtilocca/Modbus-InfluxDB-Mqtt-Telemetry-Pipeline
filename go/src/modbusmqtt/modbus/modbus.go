@@ -1,54 +1,20 @@
-// modbus.go
+// modbus.go — Modbus TCP polling and register decoding.
+// CSV loading is handled by the shared csvloader package.
 package modbus
 
 import (
 	"encoding/binary"
-	"encoding/csv"
 	"fmt"
 	"math"
-	"os"
 	"sort"
-	"strconv"
 	"sync"
 	"time"
 
-	logger "modbusmqtt/logger"
-	"modbusmqtt/types"
+	"modpipeline.local/pkg/logger"
+	"modpipeline.local/pkg/types"
 
 	modbuslib "github.com/goburrow/modbus"
 )
-
-// LoadCSV reads register definitions from a CSV file.
-func LoadCSV(path string) ([]types.RegisterDefinition, error) {
-	logger.DebugLogger.Printf("⌛ Loading CSV file from path: %s", path)
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("error opening CSV %s: %v", path, err)
-	}
-	defer f.Close()
-
-	rows, err := csv.NewReader(f).ReadAll()
-	if err != nil {
-		return nil, fmt.Errorf("error reading CSV %s: %v", path, err)
-	}
-
-	var defs []types.RegisterDefinition
-	for i, r := range rows {
-		if i == 0 || len(r) < 4 {
-			continue
-		}
-		addr, _ := strconv.Atoi(r[1])
-		scale, _ := strconv.ParseFloat(r[3], 64)
-		defs = append(defs, types.RegisterDefinition{
-			Name:    r[0],
-			Address: uint16(addr),
-			Type:    r[2],
-			Scale:   scale,
-		})
-	}
-	logger.DebugLogger.Printf("✅ Loaded %d register definitions", len(defs))
-	return defs, nil
-}
 
 // DecodeRegisters reads only the necessary blocks (max 125 registers per read),
 // combining float32 words correctly and scaling int16/uint16.
@@ -121,7 +87,6 @@ func DecodeRegisters(client modbuslib.Client, defs []types.RegisterDefinition, m
 		off := int(def.Address-minAddr) * 2
 		switch def.Type {
 		case "float32":
-			// need 4 bytes
 			if off+4 > len(allBytes) {
 				logger.ErrorLogger.Printf("❌ Skipping %s: insufficient bytes for float32", def.Name)
 				continue

@@ -1,0 +1,19 @@
+{
+  "serial": {
+    "port": "/dev/ttyRS485_A",
+    "baud": 115200,
+    "slaveId": 1
+  },
+  "mqtt": {
+    "broker": "tcp://localhost:1883",
+    "clientId": "modbus-rtu-server",
+    "topic": "modbus/segment1"
+  },
+  "data": {
+    "registerFile": "../../data/segment1.csv"
+  },
+  "logging": {
+    "file": "rtu.log",
+    "debug": false
+  }
+}

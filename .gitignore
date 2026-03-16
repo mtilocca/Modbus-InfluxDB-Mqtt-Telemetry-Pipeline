@@ -137,6 +137,9 @@ celerybeat.pid
 # Runtime config (contains credentials — copy from config.json.example)
 config.json
 
+# Docker environment (contains credentials — copy from .env.example)
+docker/.env
+
 # Environments
 .env
 .venv

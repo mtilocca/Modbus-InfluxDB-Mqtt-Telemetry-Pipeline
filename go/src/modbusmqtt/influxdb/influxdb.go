@@ -1,4 +1,4 @@
-// influxdb/influxdb.go
+// influxdb/influxdb.go — InfluxDB v2 write client for modbusmqtt.
 package influxdb
 
 import (
@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	logger "modbusmqtt/logger"
-	modbustypes "modbusmqtt/types"
+	"modpipeline.local/pkg/logger"
+	"modpipeline.local/pkg/types"
 
 	influxdb2 "github.com/influxdata/influxdb-client-go/v2"
 	"github.com/influxdata/influxdb-client-go/v2/api"
@@ -27,7 +27,7 @@ type InfluxClient struct {
 	config   InfluxConfig
 }
 
-// NewInfluxClient creates a new InfluxDB client
+// NewInfluxClient creates and health-checks a new InfluxDB client.
 func NewInfluxClient(config InfluxConfig) (*InfluxClient, error) {
 	if config.Timeout == 0 {
 		config.Timeout = 5 * time.Second
@@ -35,7 +35,6 @@ func NewInfluxClient(config InfluxConfig) (*InfluxClient, error) {
 
 	client := influxdb2.NewClient(config.URL, config.Token)
 
-	// Test the connection
 	ctx, cancel := context.WithTimeout(context.Background(), config.Timeout)
 	defer cancel()
 
@@ -43,63 +42,18 @@ func NewInfluxClient(config InfluxConfig) (*InfluxClient, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to InfluxDB: %v", err)
 	}
-
 	if health.Status != "pass" {
 		return nil, fmt.Errorf("InfluxDB health check failed: %s", health.Status)
 	}
 
 	writeAPI := client.WriteAPIBlocking(config.Organization, config.Bucket)
-
 	logger.DebugLogger.Printf("✅ Successfully connected to InfluxDB at %s", config.URL)
 
-	return &InfluxClient{
-		client:   client,
-		writeAPI: writeAPI,
-		config:   config,
-	}, nil
+	return &InfluxClient{client: client, writeAPI: writeAPI, config: config}, nil
 }
 
-// WriteDecodedValues writes decoded modbus values to InfluxDB
-func (ic *InfluxClient) WriteDecodedValues(segment string, values []modbustypes.DecodedValue) error {
-	if len(values) == 0 {
-		return nil
-	}
-
-	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), ic.config.Timeout)
-	defer cancel()
-
-	// Create and write points for each value
-	timestamp := time.Now()
-
-	for _, val := range values {
-		point := influxdb2.NewPoint(
-			"modbus_data", // measurement name
-			map[string]string{ // tags
-				"name":    val.Name,
-				"segment": segment,
-			},
-			map[string]interface{}{ // fields
-				"value": val.Value,
-			},
-			timestamp,
-		)
-
-		// Write each point individually
-		err := ic.writeAPI.WritePoint(ctx, point)
-		if err != nil {
-			return fmt.Errorf("failed to write point to InfluxDB: %v", err)
-		}
-	}
-
-	logger.DebugLogger.Printf("📊 Wrote %d points to InfluxDB bucket '%s' in %s",
-		len(values), ic.config.Bucket, time.Since(start))
-
-	return nil
-}
-
-// WriteBatch writes multiple segments at once
-func (ic *InfluxClient) WriteBatch(segmentValues map[string][]modbustypes.DecodedValue) error {
+// WriteBatch writes multiple segments to InfluxDB in a single context.
+func (ic *InfluxClient) WriteBatch(segmentValues map[string][]types.DecodedValue) error {
 	if len(segmentValues) == 0 {
 		return nil
 	}
@@ -115,19 +69,11 @@ func (ic *InfluxClient) WriteBatch(segmentValues map[string][]modbustypes.Decode
 		for _, val := range values {
 			point := influxdb2.NewPoint(
 				"modbus_data",
-				map[string]string{
-					"name":    val.Name,
-					"segment": segment,
-				},
-				map[string]interface{}{
-					"value": val.Value,
-				},
+				map[string]string{"name": val.Name, "segment": segment},
+				map[string]interface{}{"value": val.Value},
 				timestamp,
 			)
-
-			// Write each point individually
-			err := ic.writeAPI.WritePoint(ctx, point)
-			if err != nil {
+			if err := ic.writeAPI.WritePoint(ctx, point); err != nil {
 				return fmt.Errorf("failed to write point to InfluxDB: %v", err)
 			}
 			totalValues++
@@ -136,11 +82,10 @@ func (ic *InfluxClient) WriteBatch(segmentValues map[string][]modbustypes.Decode
 
 	logger.DebugLogger.Printf("📊 Batch wrote %d points from %d segments to InfluxDB in %s",
 		totalValues, len(segmentValues), time.Since(start))
-
 	return nil
 }
 
-// Close closes the InfluxDB client
+// Close closes the InfluxDB client connection.
 func (ic *InfluxClient) Close() {
 	if ic.client != nil {
 		ic.client.Close()
