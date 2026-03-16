@@ -134,6 +134,9 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
+# Runtime config (contains credentials — copy from config.json.example)
+config.json
+
 # Environments
 .env
 .venv

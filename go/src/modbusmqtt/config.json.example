@@ -1,0 +1,36 @@
+{
+  "modbus": {
+    "host": "192.168.1.5:502",
+    "slaveId": 1,
+    "timeout": "5s"
+  },
+  "mqtt": {
+    "broker": "tcp://localhost:1883",
+    "clientId": "modbusmqtt"
+  },
+  "influxdb": [
+    {
+      "name": "local",
+      "url": "http://localhost:8086",
+      "token": "your-influxdb-token",
+      "organization": "your-org",
+      "bucket": "your-bucket",
+      "timeout": "5s"
+    },
+    {
+      "name": "cloud",
+      "url": "https://your-influxdb-cloud-url",
+      "token": "your-influxdb-cloud-token",
+      "organization": "your-org",
+      "bucket": "your-bucket",
+      "timeout": "10s"
+    }
+  ],
+  "logging": {
+    "file": "modbusmqtt.log",
+    "debug": false
+  },
+  "polling": {
+    "interval": "1s"
+  }
+}
