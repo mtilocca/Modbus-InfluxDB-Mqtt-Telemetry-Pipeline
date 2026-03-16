@@ -1,8 +1,8 @@
-# Modbus-Mqtt-Influx-Telemtry Pipeline Project
+# Modbus-MQTT-InfluxDB Telemetry Pipeline
 
 ## 1. Background and Overview
 
-Modbus-Mqtt-Influx-Telemtry Pipeline is an industrial edge-to-cloud platform that bridges legacy Modbus-based devices with modern cloud services. Designed for systems like Battery Energy Storage Systems (BESS), it combines:
+This pipeline is an industrial edge-to-cloud platform that bridges legacy Modbus-based devices with modern cloud services. Designed for systems like Battery Energy Storage Systems (BESS), it combines:
 
 - Real-time Modbus TCP/RTU data acquisition
 - MQTT-based data publishing

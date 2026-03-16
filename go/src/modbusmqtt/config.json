@@ -12,7 +12,7 @@
     {
       "name": "local",
       "url": "http://localhost:8086",
-      "token": "XrOa1P9SuWvj0mRx5VGj0DmMOaLq1P-g2p30wtW3JuR-DmAQiRTB2hGVcamo2aSEIiYxJYiRQnxwU8BsBYfaNg==",
+      "token": "your-influxdb-token",
       "organization": "your-org",
       "bucket": "your-bucket",
       "timeout": "5s"
