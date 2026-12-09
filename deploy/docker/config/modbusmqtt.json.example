@@ -1,12 +1,12 @@
 {
   "modbus": {
-    "host": "192.168.9.5:502",
+    "host": "192.168.1.5:502",
     "slaveId": 1,
     "timeout": "5s"
   },
   "mqtt": {
     "broker": "tcp://localhost:1883",
-    "clientId": "modbusmqtt_imx8"
+    "clientId": "modbusmqtt"
   },
   "influxdb": [
     {
@@ -20,14 +20,15 @@
     {
       "name": "cloud",
       "url": "https://your-influxdb-cloud-url",
-      "token": "your-cloud-token",
+      "token": "your-influxdb-cloud-token",
       "organization": "your-org",
       "bucket": "your-bucket",
       "timeout": "10s"
     }
   ],
+  "data": { "path": "/app/data" },
   "logging": {
-    "file": "modbusmqtt.log",
+    "file": "/tmp/modbusmqtt.log",
     "debug": false
   },
   "polling": {

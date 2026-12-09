@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Modbus telemetry pipeline logo">
+  <circle cx="100" cy="100" r="96" fill="#0f2238"/>
+  <circle cx="100" cy="100" r="90" fill="none" stroke="#c2703d" stroke-width="2" opacity=".6"/>
+  <g fill="none" stroke="#e8a15f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 128 H62 L74 78 L94 150 L110 60 L124 128 H164"/>
+  </g>
+  <g fill="#e8a15f"><circle cx="36" cy="128" r="6"/><circle cx="164" cy="128" r="6"/></g>
+  <path d="M70 168 Q100 186 130 168" fill="none" stroke="#c2703d" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</svg>

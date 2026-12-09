@@ -1,303 +1,146 @@
-# Modbus-MQTT-InfluxDB Telemetry Pipeline
+<!-- markdownlint-disable MD033 MD041 -->
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="Modbus telemetry pipeline logo" width="200">
+</p>
 
-## 1. Background and Overview
+<h1 align="center">Modbus → MQTT → InfluxDB Telemetry Pipeline</h1>
 
-This pipeline is an industrial edge-to-cloud platform that bridges legacy Modbus-based devices with modern cloud infrastructure. Designed for embedded Linux systems such as the i.MX8, it is suited for applications like Battery Energy Storage Systems (BESS), smart grid monitoring, and modern SCADA deployments.
+<p align="center">
+  <a href="https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline?label=release"></a>
+  <a href="#license"><img alt="license: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <img alt="Go 1.22+" src="https://img.shields.io/badge/go-1.22%2B-00ADD8?logo=go">
+  <img alt="MQTT" src="https://img.shields.io/badge/MQTT-3.1.1-660066?logo=mqtt">
+  <img alt="InfluxDB v2" src="https://img.shields.io/badge/InfluxDB-v2-22ADF6?logo=influxdb">
+  <br>
+  <img alt="targets" src="https://img.shields.io/badge/targets-amd64%20%C2%B7%20arm64%20%C2%B7%20armv7-informational">
+  <img alt="docker image about 15 MB" src="https://img.shields.io/badge/image-~15%20MB-brightgreen">
+  <img alt="0.x preview" src="https://img.shields.io/badge/stage-0.x%20preview-yellow">
+</p>
 
-Core capabilities:
+<p align="center">
+  <b>Lightweight Modbus TCP/RTU telemetry for embedded Linux: poll devices, publish to MQTT, write to InfluxDB.</b>
+</p>
 
-- Real-time Modbus TCP/RTU data acquisition
-- MQTT-based data publishing for SCADA integration
-- Direct InfluxDB v2 writes (local and cloud) from the Go backend — no middleware required
-- Modbus RTU slave emulation over RS-485 for downstream legacy devices
-- Fully configurable via JSON files — no recompilation needed
+An edge-to-cloud pipeline that bridges legacy Modbus devices with modern
+infrastructure. Two small Go binaries, configured entirely by JSON and CSV
+register maps, built for gateways such as the i.MX8. Typical uses are battery
+energy storage systems (BESS), smart-grid monitoring and SCADA integration.
 
-The backend is written in Go for performance, concurrency, and low memory footprint on constrained hardware. CSV-based register maps make the system dynamically reconfigurable without touching code.
+> [!NOTE]
+> **Preview.** The pipeline runs in production-style deployments but is
+> versioned `0.x`: configuration keys may still change between releases (the
+> [changelog](CHANGELOG.md) lists every change).
 
----
+## Why this pipeline
 
-## 2. Architecture
+- **No middleware.** `modbusmqtt` writes straight to InfluxDB v2 (local and
+  cloud, in parallel) and to MQTT; no Telegraf needed.
+- **Config, not code.** Register maps are CSV, settings are JSON. Change the
+  device, not the binary.
+- **Small and portable.** Static Go binaries and ~15 MB multi-arch Docker images
+  for amd64, arm64 and armv7.
+- **Efficient polling.** Contiguous registers are batched into blocks of up to
+  125, and segments are polled concurrently.
+- **Both directions.** `rtuserver` feeds MQTT values back out as a Modbus RTU
+  slave over RS-485 for legacy PLC/SCADA equipment.
 
-### Full Pipeline
+## Components
 
-```mermaid
-graph TD
-    A[Modbus TCP Devices] -->|TCP/502| B[modbusmqtt - Go]
-    B -->|MQTT JSON| C[MQTT Broker - Mosquitto]
-    B -->|InfluxDB Write API| D[(InfluxDB Local)]
-    B -->|InfluxDB Write API| E[(InfluxDB Cloud)]
-    C -->|MQTT JSON| F[rtuserver - Go]
-    F -->|RS-485 RTU| G[Modbus RTU Slave Devices]
-    D --> H[Grafana / Custom UI]
-    E --> H
-```
-
-### Go Module Structure
-
-```mermaid
-graph TD
-    PKG[go/pkg - shared module]
-    PKG --> TYPES[pkg/types - RegisterDefinition, DecodedValue, RTUState]
-    PKG --> LOGGER[pkg/logger - shared logger]
-    PKG --> CSV[pkg/csvloader - shared CSV loader]
-
-    MQTT_APP[modbusmqtt binary]
-    MQTT_APP --> PKG
-    MQTT_APP --> MODBUS[modbus - Modbus TCP polling]
-    MQTT_APP --> MQTTC[mqtt - MQTT publisher]
-    MQTT_APP --> INFLUX[influxdb - InfluxDB writer]
-    MQTT_APP --> CFG1[config - modbusmqtt config.json]
-
-    RTU_APP[rtuserver binary]
-    RTU_APP --> PKG
-    RTU_APP --> DATA[data - CSV → RTUState loader]
-    RTU_APP --> MQTTS[mqtt_setup - MQTT subscriber]
-    RTU_APP --> RTUS[rtu_server - RTU slave handler]
-    RTU_APP --> CFG2[config - rtuserver config.json]
-```
-
-### Data Flow — modbusmqtt
+| Binary | Role |
+|--------|------|
+| [`modbusmqtt`](go/src/modbusmqtt) | Polls Modbus TCP servers, decodes `int16` / `uint16` / `float32` with scaling, publishes JSON to MQTT and writes to InfluxDB |
+| [`rtuserver`](go/src/rtuserver) | Subscribes to MQTT and serves the values as a Modbus RTU slave (FC 3 / 6 / 16) |
 
 ```mermaid
-sequenceDiagram
-    participant CSV as data/segment*.csv
-    participant MB as Modbus TCP Device
-    participant GO as modbusmqtt
-    participant MQ as MQTT Broker
-    participant IDB as InfluxDB
-
-    GO->>CSV: Load register definitions at startup
-    loop Every polling interval
-        GO->>MB: ReadHoldingRegisters (≤125 regs/block)
-        MB-->>GO: Raw register bytes
-        GO->>GO: Decode + scale (int16/uint16/float32)
-        GO->>MQ: Publish JSON per register
-        GO->>IDB: WriteBatch (all segments, parallel clients)
-    end
+graph LR
+    A[Modbus TCP devices] -->|TCP/502| B[modbusmqtt]
+    B -->|JSON| C[MQTT broker]
+    B -->|write API| D[(InfluxDB local)]
+    B -->|write API| E[(InfluxDB cloud)]
+    C --> F[rtuserver]
+    F -->|RS-485 RTU| G[Modbus RTU devices]
 ```
 
-### Data Flow — rtuserver
+More in [docs/architecture.md](docs/architecture.md).
 
-```mermaid
-sequenceDiagram
-    participant CSV as data/segment1.csv
-    participant MQ as MQTT Broker
-    participant RTU as rtuserver
-    participant DEV as RS-485 Master
+## Install
 
-    RTU->>CSV: Load register layout at startup
-    RTU->>MQ: Subscribe to modbus/<topic>
-    loop On MQTT message
-        MQ-->>RTU: JSON payload [name, value]
-        RTU->>RTU: Write to HoldingRegs (with scaling)
-    end
-    loop On RTU request
-        DEV->>RTU: FC=03/06/16 over RS-485
-        RTU-->>DEV: Register values + CRC
-    end
-```
-
----
-
-## 3. Go Backend
-
-### Shared Module — `go/pkg/`
-
-Both binaries share a common Go module to eliminate duplication:
-
-| Package | Contents |
-|---------|----------|
-| `pkg/types` | `RegisterDefinition`, `DecodedValue`, `MQTTValue`, `RTUState` |
-| `pkg/logger` | `InitLogger`, `ErrorLogger`, `DebugLogger` |
-| `pkg/csvloader` | `LoadRegisters(path)` — parses `name, address, type, scale` CSV |
-
-The workspace is declared in `go/go.work` — run `go work sync` from `go/` after cloning.
-
-### `modbusmqtt/` — Modbus TCP to MQTT + InfluxDB
-
-Polls one or more Modbus TCP servers and writes every decoded value to both MQTT and InfluxDB simultaneously.
-
-- Concurrent polling of multiple CSV register segments via goroutines
-- Block-optimised reads: contiguous registers batched into ≤125-register blocks
-- Decodes `int16`, `uint16`, and `float32` with per-register scaling
-- Parallel writes to multiple InfluxDB instances (local + cloud)
-
-**Structure:**
-
-| File | Role |
-|------|------|
-| `main.go` | Orchestrates polling loop, MQTT and InfluxDB clients |
-| `modbus/modbus.go` | Modbus TCP polling and register decoding |
-| `mqtt/mqtt.go` | MQTT connection and JSON publish |
-| `influxdb/influxdb.go` | InfluxDB v2 batch writer |
-| `config/config.go` | JSON config loading and validation |
-
-**Running:**
+**Docker** (amd64, arm64, armv7):
 
 ```bash
-cd go/src/modbusmqtt
-cp config.json.example config.json   # fill in your values
-go run .
+docker pull ghcr.io/mtilocca/modbusmqtt:latest
+docker pull ghcr.io/mtilocca/rtuserver:latest
 ```
 
-Cross-compile for ARM64:
+**Static binaries** and `SHA256SUMS` are attached to each
+[release](https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/releases/latest).
+
+**From source** (Go 1.22+):
 
 ```bash
-GOOS=linux GOARCH=arm64 go build -o modbusmqtt_arm64
+git clone https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline && cd Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/go
+go build -o modbusmqtt ./src/modbusmqtt
+go build -o rtuserver  ./src/rtuserver
 ```
 
----
-
-### `rtuserver/` — MQTT to Modbus RTU Slave
-
-Subscribes to MQTT and exposes the received values as a Modbus RTU slave over RS-485. Useful for feeding data back into legacy PLC/SCADA systems.
-
-- Supports FC=3 (Read Holding Registers), FC=6 (Write Single), FC=16 (Write Multiple)
-- `float32` and `int16` register types with per-register scaling
-- Thread-safe shared register map (mutex-protected)
-- Simulation mode: generates random register values when no MQTT is available
-
-**Structure:**
-
-| File | Role |
-|------|------|
-| `main.go` | Loads config, starts MQTT subscriber and RTU server |
-| `rtu_server/rtu_server.go` | RTU slave: serial port, CRC, FC handlers |
-| `mqtt_setup/mqtt_setup.go` | MQTT subscriber — writes values into RTUState |
-| `data/data.go` | Loads CSV register definitions into RTUState |
-| `config/config.go` | JSON config loading and validation |
-
-**Running:**
+## Quick start
 
 ```bash
-cd go/src/rtuserver
-cp config.json.example config.json   # fill in your values
-go run .
+cp deploy/docker/config/modbusmqtt.json.example deploy/docker/config/modbusmqtt.json
+# edit: Modbus host, MQTT broker, InfluxDB url / token / org / bucket
+docker compose -f deploy/docker/docker-compose.yml up -d
 ```
 
-Cross-compile for ARM64:
+No Modbus device handy? `tools/simulation/scada_mqtt_sim.py` publishes random
+values on `modbus/segment1` for testing `rtuserver` and your dashboards.
 
-```bash
-GOOS=linux GOARCH=arm64 go build -o rtuserver_arm64
-```
+## Configuration
 
-**Serial port and slave ID are set in `config.json`** — no recompilation needed.
-
----
-
-## 4. Configuration
-
-Both binaries use a `config.json` file (gitignored). Copy the example and fill in your values:
-
-### modbusmqtt — `go/src/modbusmqtt/config.json.example`
+Each binary takes a JSON file via `-config`. Minimal `modbusmqtt` example:
 
 ```json
 {
   "modbus":   { "host": "192.168.1.5:502", "slaveId": 1, "timeout": "5s" },
   "mqtt":     { "broker": "tcp://localhost:1883", "clientId": "modbusmqtt" },
-  "influxdb": [
-    { "name": "local",  "url": "http://localhost:8086",            "token": "your-token", "organization": "your-org", "bucket": "your-bucket", "timeout": "5s"  },
-    { "name": "cloud",  "url": "https://your-influxdb-cloud-url",  "token": "your-token", "organization": "your-org", "bucket": "your-bucket", "timeout": "10s" }
-  ],
-  "data":     { "path": "../../data" },
-  "logging":  { "file": "modbusmqtt.log", "debug": false },
+  "influxdb": [{ "name": "local", "url": "http://localhost:8086", "token": "your-token",
+                 "organization": "your-org", "bucket": "your-bucket", "timeout": "5s" }],
+  "data":     { "path": "data" },
   "polling":  { "interval": "1s" }
 }
 ```
 
-### rtuserver — `go/src/rtuserver/config.json.example`
+Full reference: [docs/configuration.md](docs/configuration.md). Register maps:
+[docs/register-maps.md](docs/register-maps.md).
 
-```json
-{
-  "serial":  { "port": "/dev/ttyRS485_A", "baud": 115200, "slaveId": 1 },
-  "mqtt":    { "broker": "tcp://localhost:1883", "clientId": "modbus-rtu-server", "topic": "modbus/segment1" },
-  "data":    { "registerFile": "../../data/segment1.csv" },
-  "logging": { "file": "rtu.log", "debug": false }
-}
-```
+## Repository layout
 
----
+| Path | Contents |
+|------|----------|
+| `go/` | Go workspace: `pkg/` (shared), `src/modbusmqtt`, `src/rtuserver` |
+| `data/` | CSV register maps |
+| `docker/` | Multi-stage, multi-arch `Dockerfile` for both services |
+| `deploy/` | Compose file, example configs, systemd units |
+| `tools/` | Python register-map preprocessing and a MQTT simulator |
+| `contrib/` | Legacy Telegraf setup (kept for reference) |
+| `docs/` | Documentation |
 
-## 5. Register Map Preprocessing
+## Documentation
 
-The `preprocessing/` directory contains Python tools to transform a full Modbus device map into lean, segment-optimised CSV files consumed by the Go binaries.
+See the [docs index](docs/README.md): [architecture](docs/architecture.md),
+[configuration](docs/configuration.md), [deployment](docs/deployment.md),
+[register maps](docs/register-maps.md), [InfluxDB](docs/influxdb.md).
 
-| File | Role |
-|------|------|
-| `data/full_modbus_map.csv` | Master register dump from the Modbus device |
-| `data/input_map.csv` | Filter list — which registers to retain |
-| `data/segment1.csv` | Canonical output — single source of truth for both binaries |
-| `preprocessing/main_csv_processing.py` | Main filter and transform script |
-| `preprocessing/ModbusCSVAdvanced.py` | Segment splitting and scaling |
-| `preprocessing/ModbusCSVTelegrafBase.py` | Telegraf-compatible format output |
+## Contributing
 
-Run preprocessing:
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+and the [code of conduct](CODE_OF_CONDUCT.md).
 
-```bash
-cd preprocessing
-python main_csv_processing.py
-```
+## Security
 
-Output CSVs land in `data/` and are referenced by both `modbusmqtt` and `rtuserver` via their `config.json`.
+Report vulnerabilities privately; see [SECURITY.md](SECURITY.md). Never commit
+`config.json` files: they hold InfluxDB tokens and are gitignored.
 
----
+## License
 
-## 6. InfluxDB Access
-
-InfluxDB writes are performed directly by `modbusmqtt` — no Telegraf required.
-
-| Endpoint | URL |
-|----------|-----|
-| Local | `http://localhost:8086` |
-| Remote (VPN) | `http://192.168.x.x:8086` |
-| Cloud | Configured in `config.json` influxdb array |
-
-Use the InfluxDB UI or the cheatsheet at [docs/influx_cheatsheet.txt](docs/influx_cheatsheet.txt) to query and visualise data.
-
----
-
-## 7. Dockerization
-
-Both services are containerised using minimal `alpine:3.20` images.
-
-```bash
-# Copy and fill environment file
-cp docker/.env.example docker/.env
-
-# Build and run
-docker compose --env-file docker/.env up --build
-```
-
-### Build and Push to GHCR
-
-Replace `your-org` with your GitHub username or organisation:
-
-```bash
-docker build -f dockerfile \
-  -t ghcr.io/your-org/modbus-influxdb-mqtt-telemetry-pipeline/modbusmqtt:v1.1 \
-  --label org.opencontainers.image.source="https://github.com/your-org/modbus-influxdb-mqtt-telemetry-pipeline" \
-  .
-
-docker push ghcr.io/your-org/modbus-influxdb-mqtt-telemetry-pipeline/modbusmqtt:v1.1
-```
-
----
-
-## 8. Systemd Services
-
-Production deployment on embedded Linux uses systemd units in `services/services_automation/`:
-
-| Service | Purpose |
-|---------|---------|
-| `modbus_mqtt.service` | Runs `modbusmqtt` binary |
-| `rtu_server.service` | Runs `rtuserver` binary |
-| `gpio_enable.service` | Enables RS-485 GPIO on boot |
-
-Install:
-
-```bash
-sudo cp services/services_automation/*.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable modbus_mqtt rtu_server gpio_enable
-sudo systemctl start modbus_mqtt rtu_server gpio_enable
-```
+Apache-2.0. See [LICENSE](LICENSE).

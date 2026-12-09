@@ -8,7 +8,7 @@ import "sync"
 type RegisterDefinition struct {
 	Name    string
 	Address uint16
-	Type    string  // "int16", "uint16", "float32"
+	Type    string // "int16", "uint16", "float32"
 	Scale   float64
 }
 

@@ -1,3 +1,8 @@
+# Field notes
+
+Scratch commands used while commissioning edge devices (network setup, `mbpoll`, systemd, Go cross-compilation). Not maintained as a guide. Back to the [docs index](README.md).
+
+```text
 telegraf --config /opt/modbus-pipeline/telegraf/telegraf.conf --test
 
 
@@ -71,3 +76,4 @@ sudo systemctl disable telegraf_delayed.service
 GOOS=linux GOARCH=arm64 go build -o modbusmqtt_arm64
 
 GOOS=linux GOARCH=amd64 go build -o modbusmqtt_amd64
+```

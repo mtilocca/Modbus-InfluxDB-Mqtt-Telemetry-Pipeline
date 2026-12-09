@@ -1,0 +1,13 @@
+**/.git
+**/.DS_Store
+.github
+docs
+tools
+deploy
+contrib
+**/config.json
+**/*.log
+**/modbusmqtt_*
+**/rtuserver_*
+data/Telegraf_modbus_scada.csv
+data/full_modbus_map.csv

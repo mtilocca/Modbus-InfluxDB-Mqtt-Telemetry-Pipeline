@@ -6,7 +6,7 @@ import paho.mqtt.client as mqtt
 
 
 # csv path
-csv_path = "../data/segment1.csv"
+csv_path = "../../data/segment1.csv"
 df = pd.read_csv(csv_path)
 
 # MQTT Setup

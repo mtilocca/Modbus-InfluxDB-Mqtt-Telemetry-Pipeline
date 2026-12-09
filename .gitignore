@@ -138,7 +138,7 @@ celerybeat.pid
 config.json
 
 # Docker environment (contains credentials — copy from .env.example)
-docker/.env
+deploy/docker/.env
 
 # Environments
 .env
@@ -182,3 +182,19 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Built binaries
+/bin/
+/dist/
+go/src/*/modbusmqtt
+go/src/*/modbusmqtt_*
+go/src/*/rtuserver
+go/src/*/rtuserver_*
+go/src/*/modbus_rtu_server
+go/modbusmqtt
+*.log
+
+# macOS
+.DS_Store
+deploy/docker/config/*.json
+!deploy/docker/config/*.json.example
