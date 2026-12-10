@@ -18,7 +18,28 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # Fail fast, before anything is built or pushed, if the tag has no
+  # CHANGELOG entry or the tag isn't on main.
+  preflight:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::tag is not on main"; exit 1; }
+      - name: CHANGELOG has an entry for this version
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "^## \\[$v\\]" CHANGELOG.md || { echo "::error::no '## [$v]' section in CHANGELOG.md"; exit 1; }
+
   binaries:
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,6 +73,8 @@ jobs:
           path: out/
 
   images:
+    needs: [preflight]
+    if: always() && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,8 +133,8 @@ jobs:
       - name: Release notes from CHANGELOG.md
         run: |
           v="${GITHUB_REF_NAME#v}"
-          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
-          test -s notes.md || echo "Release ${GITHUB_REF_NAME}" > notes.md
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} /^\[.*\]: / {next} f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "::error::empty release notes"; exit 1; }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

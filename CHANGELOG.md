@@ -7,6 +7,10 @@ configuration keys and behaviour may still change; every such change is listed h
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
+First public release: the Modbus → MQTT → InfluxDB pipeline (`modbusmqtt`, `rtuserver`), now with multi-arch Docker images, static binaries and CI.
+
 ### Added
 - Multi-stage, multi-arch `docker/Dockerfile` (amd64, arm64, armv7) for both services.
 - GitHub Actions: CI (gofmt, vet, tests, cross-compile, Docker build) and a tag-driven release workflow (binaries, GHCR images, GitHub Release).
@@ -19,3 +23,6 @@ configuration keys and behaviour may still change; every such change is listed h
 
 ### Removed
 - Prebuilt binaries and a live `config.json` are no longer tracked in git.
+
+[Unreleased]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/releases/tag/v0.1.0
