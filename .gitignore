@@ -198,3 +198,6 @@ go/modbusmqtt
 .DS_Store
 deploy/docker/config/*.json
 !deploy/docker/config/*.json.example
+
+# Packaging output
+/out/

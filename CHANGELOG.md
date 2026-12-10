@@ -7,6 +7,12 @@ configuration keys and behaviour may still change; every such change is listed h
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- `.deb` packages for `modbusmqtt` and `rtuserver` (amd64, arm64, armhf), attached to each release. They install a systemd unit (not enabled), a config in `/etc/modbus-pipeline/` that survives upgrades, and a dedicated system user.
+- Manual release runs on a tag now have a `publish` switch (off = dry run).
+
 ## [0.1.0] - 2026-12-10
 
 First public release: the Modbus → MQTT → InfluxDB pipeline (`modbusmqtt`, `rtuserver`), now with multi-arch Docker images, static binaries and CI.
@@ -24,5 +30,6 @@ First public release: the Modbus → MQTT → InfluxDB pipeline (`modbusmqtt`, `
 ### Removed
 - Prebuilt binaries and a live `config.json` are no longer tracked in git.
 
-[Unreleased]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/releases/tag/v0.1.0

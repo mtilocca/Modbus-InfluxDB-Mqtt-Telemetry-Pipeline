@@ -1,6 +1,6 @@
 # Deployment
 
-Back to the [docs index](README.md). Three ways to run the pipeline, from easiest to most hands-on.
+Back to the [docs index](README.md). Four ways to run the pipeline.
 
 ## Docker (recommended)
 
@@ -56,7 +56,31 @@ cd go
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o modbusmqtt_arm64 ./src/modbusmqtt
 ```
 
-## systemd (embedded Linux)
+## Debian / Ubuntu packages (.deb)
+
+Each release attaches one package per service for `amd64`, `arm64` and `armhf`
+(Debian 12+, Ubuntu 22.04+, and Debian-based embedded images such as i.MX8 Yocto/Debian):
+
+```bash
+sudo apt install ./modbusmqtt_0.2.0_arm64.deb ./rtuserver_0.2.0_arm64.deb
+sudoedit /etc/modbus-pipeline/modbusmqtt.json     # Modbus host, MQTT broker, InfluxDB token...
+sudo systemctl enable --now modbusmqtt
+journalctl -u modbusmqtt -f
+```
+
+| Item | Location |
+|------|----------|
+| Binary | `/usr/bin/modbusmqtt`, `/usr/bin/rtuserver` |
+| Config (kept on upgrade, mode 0640) | `/etc/modbus-pipeline/<service>.json` |
+| Default register map | `/usr/share/<service>/data/segment1.csv` |
+| systemd unit | `/lib/systemd/system/<service>.service` (installed, **not** enabled) |
+| State and logs | `/var/lib/<service>/` |
+| Runs as | system user `<service>` (`rtuserver` is also in `dialout` for the serial port) |
+
+`apt remove` keeps your config; `apt purge` removes the config, state and user.
+Verify downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
+
+## systemd by hand (embedded Linux)
 
 Unit files are in [deploy/systemd/](../deploy/systemd/):
 
@@ -79,6 +103,6 @@ journalctl -u modbus_mqtt -f
 
 1. Move the `Unreleased` entries in [CHANGELOG.md](../CHANGELOG.md) under a new `## [X.Y.Z]` heading.
 2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. The [release workflow](../.github/workflows/release.yml) builds the binaries and multi-arch images, pushes the images to GHCR and creates the GitHub Release.
+3. The [release workflow](../.github/workflows/release.yml) builds the binaries, `.deb` packages and multi-arch images, pushes the images to GHCR and creates the GitHub Release.
 
-Try it without publishing: Actions → Release → Run workflow.
+Try it without publishing: Actions → Release → Run workflow (leave "publish" unticked). Run on a tag ref with "publish" ticked to publish a tag whose push didn't trigger the workflow.

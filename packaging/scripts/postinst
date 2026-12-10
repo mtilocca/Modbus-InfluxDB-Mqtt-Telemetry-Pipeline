@@ -1,0 +1,27 @@
+#!/bin/sh
+set -e
+# Package name == service name == user name (modbusmqtt or rtuserver).
+SVC="$(basename "$0" | sed 's/\..*//')"
+case "$DPKG_MAINTSCRIPT_PACKAGE" in modbusmqtt|rtuserver) SVC="$DPKG_MAINTSCRIPT_PACKAGE" ;; esac
+
+if [ "$1" = configure ]; then
+    if ! getent passwd "$SVC" >/dev/null; then
+        adduser --system --group --no-create-home --home "/var/lib/$SVC" --quiet "$SVC" 2>/dev/null \
+          || useradd --system --user-group --no-create-home --home-dir "/var/lib/$SVC" --shell /usr/sbin/nologin "$SVC"
+    fi
+    # The config holds credentials: readable by root and the service only.
+    if [ -f "/etc/modbus-pipeline/$SVC.json" ]; then
+        chown "root:$SVC" "/etc/modbus-pipeline/$SVC.json"
+        chmod 0640 "/etc/modbus-pipeline/$SVC.json"
+    fi
+    if [ "$SVC" = rtuserver ] && getent group dialout >/dev/null; then
+        usermod -aG dialout "$SVC" 2>/dev/null || true
+    fi
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    # Not enabled or started: edit /etc/modbus-pipeline/$SVC.json first.
+    if [ -d /run/systemd/system ] && systemctl is-active --quiet "$SVC"; then
+        systemctl restart "$SVC" || true     # upgrade: restart if already running
+    fi
+    echo "$SVC installed. Edit /etc/modbus-pipeline/$SVC.json, then: systemctl enable --now $SVC"
+fi
+exit 0

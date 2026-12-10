@@ -38,8 +38,8 @@ energy storage systems (BESS), smart-grid monitoring and SCADA integration.
   cloud, in parallel) and to MQTT; no Telegraf needed.
 - **Config, not code.** Register maps are CSV, settings are JSON. Change the
   device, not the binary.
-- **Small and portable.** Static Go binaries and ~15 MB multi-arch Docker images
-  for amd64, arm64 and armv7.
+- **Small and portable.** Static Go binaries, `.deb` packages and ~15 MB multi-arch
+  Docker images for amd64, arm64 and armv7.
 - **Efficient polling.** Contiguous registers are batched into blocks of up to
   125, and segments are polled concurrently.
 - **Both directions.** `rtuserver` feeds MQTT values back out as a Modbus RTU
@@ -72,6 +72,8 @@ More in [docs/architecture.md](docs/architecture.md).
 docker pull ghcr.io/mtilocca/modbusmqtt:latest
 docker pull ghcr.io/mtilocca/rtuserver:latest
 ```
+
+**Debian / Ubuntu**: `sudo apt install ./modbusmqtt_<version>_arm64.deb` (packages for amd64, arm64, armhf; see [deployment](docs/deployment.md#debian--ubuntu-packages-deb)).
 
 **Static binaries** and `SHA256SUMS` are attached to each
 [release](https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline/releases/latest).
@@ -120,6 +122,7 @@ Full reference: [docs/configuration.md](docs/configuration.md). Register maps:
 | `go/` | Go workspace: `pkg/` (shared), `src/modbusmqtt`, `src/rtuserver` |
 | `data/` | CSV register maps |
 | `docker/` | Multi-stage, multi-arch `Dockerfile` for both services |
+| `packaging/` | `.deb` definitions (nfpm), systemd units, maintainer scripts |
 | `deploy/` | Compose file, example configs, systemd units |
 | `tools/` | Python register-map preprocessing and a MQTT simulator |
 | `contrib/` | Legacy Telegraf setup (kept for reference) |

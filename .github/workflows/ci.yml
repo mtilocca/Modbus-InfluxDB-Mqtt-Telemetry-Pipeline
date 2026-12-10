@@ -77,3 +77,19 @@ jobs:
           push: false
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
+
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.work
+      - run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+      - name: Build .deb (amd64)
+        run: PATH="$PATH:$(go env GOPATH)/bin" scripts/build-deb.sh 0.0.0-ci amd64
+      - name: Install, remove, purge in Debian and Ubuntu
+        run: |
+          for img in debian:12 ubuntu:24.04; do
+            docker run --rm -v "$PWD/out:/debs:ro" -v "$PWD/scripts:/s:ro" "$img" sh /s/deb-install-test.sh
+          done

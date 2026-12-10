@@ -1,0 +1,23 @@
+[Unit]
+Description=MQTT to Modbus RTU slave server (RS-485)
+Documentation=https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rtuserver
+Group=rtuserver
+SupplementaryGroups=dialout
+WorkingDirectory=/var/lib/rtuserver
+ExecStart=/usr/bin/rtuserver -config /etc/modbus-pipeline/rtuserver.json
+Restart=always
+RestartSec=10
+StateDirectory=rtuserver
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

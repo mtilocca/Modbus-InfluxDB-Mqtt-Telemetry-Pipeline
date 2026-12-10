@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = purge ]; then
+    SVC="$DPKG_MAINTSCRIPT_PACKAGE"
+    rm -rf "/var/lib/$SVC"
+    rmdir /etc/modbus-pipeline 2>/dev/null || true
+    deluser --system "$SVC" >/dev/null 2>&1 || userdel "$SVC" >/dev/null 2>&1 || true
+fi
+systemctl daemon-reload >/dev/null 2>&1 || true
+exit 0

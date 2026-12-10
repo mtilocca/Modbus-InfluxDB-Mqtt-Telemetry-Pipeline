@@ -1,0 +1,35 @@
+name: rtuserver
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Mario Tilocca <noreply@users.noreply.github.com>
+description: |
+  MQTT to Modbus RTU slave server (RS-485).
+  Part of the Modbus-InfluxDB-MQTT telemetry pipeline. Edit
+  /etc/modbus-pipeline/rtuserver.json, then: systemctl enable --now rtuserver
+homepage: https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline
+license: Apache-2.0
+contents:
+  - src: ${BIN}
+    expand: true
+    dst: /usr/bin/rtuserver
+    file_info: { mode: 0755 }
+  - src: packaging/systemd/rtuserver.service
+    dst: /lib/systemd/system/rtuserver.service
+    file_info: { mode: 0644 }
+  - src: packaging/config/rtuserver.json
+    dst: /etc/modbus-pipeline/rtuserver.json
+    type: config|noreplace
+    file_info: { mode: 0600 }
+  - src: data/segment1.csv
+    dst: /usr/share/rtuserver/data/segment1.csv
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/doc/rtuserver/copyright
+    file_info: { mode: 0644 }
+scripts:
+  postinstall: packaging/scripts/postinst
+  preremove: packaging/scripts/prerm
+  postremove: packaging/scripts/postrm

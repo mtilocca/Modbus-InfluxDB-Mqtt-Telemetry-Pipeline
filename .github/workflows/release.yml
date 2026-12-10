@@ -7,6 +7,11 @@ on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish (images, GitHub Release) when run on a tag ref. Off = dry run"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -16,6 +21,9 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
+  NFPM_VERSION: v2.49.1
+  # Publish only for a tag push, or a manual run on a tag with "publish" ticked.
+  PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish) }}
 
 jobs:
   # Fail fast, before anything is built or pushed, if the tag has no
@@ -64,6 +72,21 @@ jobs:
                 go build -trimpath -ldflags="-s -w" -o ../out/$app-linux-$suffix ./src/$app
             done
           done
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@${{ env.NFPM_VERSION }}
+      - name: Build .deb packages (amd64, arm64, armhf)
+        run: |
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          cd "$GITHUB_WORKSPACE"
+          scripts/build-deb.sh "${GITHUB_REF_NAME}" amd64
+          scripts/build-deb.sh "${GITHUB_REF_NAME}" arm64
+          scripts/build-deb.sh "${GITHUB_REF_NAME}" arm 7
+      - name: Test the amd64 .deb files (install, remove, purge)
+        run: |
+          mkdir debs && cp out/*_amd64.deb debs/
+          for img in debian:12 ubuntu:24.04; do
+            docker run --rm -v "$PWD/debs:/debs:ro" -v "$PWD/scripts:/s:ro" "$img" sh /s/deb-install-test.sh
+          done
       - name: Checksums
         working-directory: out
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
@@ -88,7 +111,7 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: ${{ env.PUBLISH == 'true' }}
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -110,14 +133,14 @@ jobs:
             APP=${{ matrix.app }}
             VERSION=${{ github.ref_name }}
           platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: true
           sbom: true
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish) }}
     needs: [binaries, images]
     runs-on: ubuntu-latest
     permissions:

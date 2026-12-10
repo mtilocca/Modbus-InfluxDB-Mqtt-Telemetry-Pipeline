@@ -1,0 +1,23 @@
+[Unit]
+Description=Modbus TCP to MQTT and InfluxDB bridge
+Documentation=https://github.com/mtilocca/Modbus-InfluxDB-Mqtt-Telemetry-Pipeline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=modbusmqtt
+Group=modbusmqtt
+WorkingDirectory=/var/lib/modbusmqtt
+ExecStart=/usr/bin/modbusmqtt -config /etc/modbus-pipeline/modbusmqtt.json
+Restart=always
+RestartSec=10
+StateDirectory=modbusmqtt
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target
